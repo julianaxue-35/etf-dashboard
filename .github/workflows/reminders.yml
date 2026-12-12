@@ -1,0 +1,29 @@
+name: Yearly reminders
+on:
+  schedule:
+    # 30 June 22:00 UTC = 1 July 8am AEST in Melbourne. GitHub can start it hours late.
+    - cron: "0 22 30 6 *"
+    # 3 July 06:00 UTC = 3 July 4pm AEST, after that morning's refresh. Only acts in 2027.
+    - cron: "0 6 3 7 *"
+  workflow_dispatch:
+    inputs:
+      kind:
+        description: Which reminder to open
+        type: choice
+        options: [july, july2027]
+        default: july
+permissions:
+  contents: read
+  issues: write
+jobs:
+  remind:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          KIND: ${{ inputs.kind || (github.event.schedule == '0 6 3 7 *' && 'july2027') || 'july' }}
+        run: bash tools/open-issue.sh "$KIND"

@@ -6,6 +6,7 @@ on:
   workflow_dispatch:
 permissions:
   contents: write
+  issues: write
 jobs:
   refresh:
     runs-on: ubuntu-latest
@@ -28,6 +29,11 @@ jobs:
           git add data/
           git diff --cached --quiet || git commit -m "data: weekly refresh"
           git push
+      - name: Open the weekly digest issue (public news only)
+        continue-on-error: true        # a digest problem must never stop the data or the site update
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash tools/open-issue.sh digest
   deploy:
     needs: refresh                     # bot commits do not trigger workflows, so deploy from here
     permissions:

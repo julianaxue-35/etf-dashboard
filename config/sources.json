@@ -389,5 +389,20 @@
    "independent": "Ranking is automatic and can surface weak or sponsored sites.",
    "transparent": "No editorial standards apply to what appears."
   }
+ },
+ "abs": {
+  "id": "abs",
+  "name": "Australian Bureau of Statistics",
+  "type": "regulator",
+  "url": "",
+  "scores": {
+   "primary": 30,
+   "independent": 20,
+   "transparent": 20,
+   "timely": 14
+  },
+  "reasons": {
+   "timely": "Published monthly, so it lags events."
+  }
  }
 }

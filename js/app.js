@@ -27,9 +27,10 @@ async function loadData() {
   const [rules, rask, tools] = await Promise.all(['signal_rules', 'rask_notes', 'github_tools'].map(cfg));
   const stress = await fetch('config/history_stress.json').then(r => r.json()).catch(() => []);
   const news = await fetch('data/news.json', { cache: 'no-cache' }).then(r => r.json()).catch(() => null);
+  const digest = await fetch('data/digest.json', { cache: 'no-cache' }).then(r => r.json()).catch(() => null);
   const etfs = await fetch('config/etfs.json').then(r => r.json());
   const tax = await fetch('config/tax.json').then(r => r.json());
-  return { prices, metrics, scenarios, meta, trust, dividends, holdings, rules, rask, tools, news, stress, etfs, tax, june2027 };
+  return { prices, metrics, scenarios, meta, trust, dividends, holdings, rules, rask, tools, news, stress, etfs, tax, june2027, digest };
 }
 
 async function show(ctx, id) {

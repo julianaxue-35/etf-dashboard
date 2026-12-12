@@ -10,6 +10,7 @@ from etf.crosscheck import crosscheck, asx_last_price
 from etf.dividends import summarize
 from etf.holdings import summarize as summarize_holdings
 from etf import news as newsmod
+from etf import digest as digestmod
 
 ROOT = pathlib.Path(__file__).resolve().parent
 HORIZONS = [0.5, 1, 3, 5, 10]
@@ -154,6 +155,10 @@ if __name__ == "__main__":
     try:   # news must never break the price pipeline
         newsmod.refresh(ROOT / "data" / "news.json", json.loads((ROOT / "config/news_feeds.json").read_text()),
                         json.loads((ROOT / "config/sources.json").read_text()),
-                        json.loads((ROOT / "config/news_rules.json").read_text()), etfs, now)
+                        newsmod.with_holding_names(json.loads((ROOT / "config/news_rules.json").read_text()), _load(ROOT / "data/holdings.json"), etfs), etfs, now)
     except Exception as e:
         print("news refresh failed:", e)
+    try:   # nor must the digest
+        digestmod.refresh(ROOT / "data" / "digest.json", ROOT / "data" / "news.json", etfs, json.loads((ROOT / "config/sources.json").read_text()), now)
+    except Exception as e:
+        print("digest failed:", e)

@@ -146,3 +146,19 @@ def test_truncated_feed_is_reported_as_failed_not_empty_success(tmp_path):
     rss = b"<rss><channel><item><title>ASX tumbles on rate fears</title><link>https://x.com/1</link><pubDate>Sun, 22 Nov 2026 06:00:00 +0000</pubDate></item></channel></rss>"
     n = refresh(tmp_path / "n.json", feeds, SOURCES, RULES, ETFS, NOW, get=lambda u: rss if u == "u1" else b"<rss>" + b"x" * MAX_BYTES)
     assert n["failed"] == ["cnbc"]
+
+
+def test_week_long_list_keeps_fund_changes_that_the_display_cap_drops():
+    import datetime as dt, json, pathlib
+    from etf.news import build_news
+    root = pathlib.Path(__file__).resolve().parent.parent
+    rules = json.loads((root / "config/news_rules.json").read_text())
+    etfs = json.loads((root / "config/etfs.json").read_text())
+    now = dt.datetime(2026, 12, 18, 22)
+    def it(title, day):
+        return {"title": title, "link": "https://example.com/" + title.replace(" ", "-"), "published": f"2026-12-{day:02d}T00:00:00+00:00"}
+    topics = "alpha bravo carbon delta ember falcon granite harbor iris jasper kettle lagoon meadow nectar".split()
+    raw = {"abc": [it(f"ASX {w} {w}{w} shares update", 18) for w in topics] + [it("A200 lowers its management fee", 14), it("RBA leaves rates", 14)]}
+    out = build_news(raw, {}, rules, etfs, now)
+    assert [x["title"] for x in out["plan"]] == ["A200 lowers its management fee"]
+    assert out["plan"][0]["tickers"] == ["A200"] and out["plan"][0]["score"] > 0

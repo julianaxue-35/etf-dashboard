@@ -134,9 +134,42 @@ def _is_opinion(link):
     return any(p in (link or "").lower() for p in ("/opinion/", "/commentisfree/", "/comment/"))
 
 
+def plan_news(cands, sources, limit=60):
+    """Every fund change from the week, before any display cap."""
+    out = []
+    for c in cands:
+        if "fund_change" not in c["topics"] or any(same_story(x["title"], c["title"]) for x in out):
+            continue
+        src = dict(sources.get(c["source_id"]) or {"type": "aggregator", "name": "Unrated source", "scores": {"primary": 5, "independent": 5, "transparent": 5, "timely": 5}, "reasons": {}})
+        if _is_opinion(c["link"]):
+            src["type"] = "opinion"
+        ts = trust_score(src, None)
+        out.append({"title": c["title"], "publisher": c.get("publisher") or src.get("name", c["source_id"]), "link": c["link"], "published": c["published"],
+                    "topics": c["topics"], "tickers": funds_named(c["title"], c["etfs"]), "score": ts["score"], "reasons": ts["reasons"]})
+    return out[:limit]
+
+
+# Holding names come from the weekly fund data. Only full names: never one ordinary word such as
+# "Origin", "Genesis" or "Evolution". Distinctive one-word names and ASX codes are listed in news_rules.json.
+def holding_names(holdings, etfs):
+    au = {e["ticker"] for e in etfs if e.get("region") == "au" and e.get("role")}
+    out = set()
+    for t in au:
+        for h in (holdings.get(t) or {}).get("top", []):
+            name = re.sub(r"\s+(?:Ltd|Limited|plc|Inc\.?)$", "", str(h.get("name", "")).strip())
+            if " " in name or re.search(r"\d", name):
+                out.add(name)
+    return sorted(out)
+
+
+def with_holding_names(rules, holdings, etfs):
+    au = rules.get("au_only", {})
+    return {**rules, "au_only": {**au, "keywords": au.get("keywords", []) + holding_names(holdings, etfs)}}
+
+
 def build_news(raw, sources, rules, etfs, now, max_age_days=7, cap=80, per_source=12):
     failed = sorted(k for k, v in raw.items() if v is None)
-    cands = []
+    cands, week = [], []
     for sid, items in raw.items():
         for it in items or []:
             if not _safe_link(it.get("link")) or not it.get("published"):
@@ -151,6 +184,7 @@ def build_news(raw, sources, rules, etfs, now, max_age_days=7, cap=80, per_sourc
             if sources.get(sid, {}).get("type") == "aggregator" and " - " in title:    # Google News appends the outlet
                 title, publisher = (x.strip() for x in title.rsplit(" - ", 1))
             tag = tag_item(title, rules, etfs, source_id=sid)
+            week.append({**it, **tag, "title": title, "publisher": publisher, "source_id": sid, "etfs": etfs})
             if not tag["topics"] or not tag["context"]:
                 continue
             # Identity for cross-checking: the real outlet if known, so two searches finding one outlet's story count once
@@ -193,7 +227,7 @@ def build_news(raw, sources, rules, etfs, now, max_age_days=7, cap=80, per_sourc
                       "trust": {"score": ts["score"], "reasons": ts["reasons"], "source": src.get("name", c["source_id"])}})
         for t in c["topics"]:
             by_topic[t] = by_topic.get(t, 0) + 1
-    return {"updated_utc": now.isoformat(), "items": items, "by_topic": by_topic, "topic_labels": {**{k: v["label"] for k, v in rules["topics"].items()}, "fund_change": "Changes to your funds"}, "failed": failed}
+    return {"updated_utc": now.isoformat(), "items": items, "plan": plan_news(sorted(week, key=lambda c: c["published"], reverse=True), sources), "by_topic": by_topic, "topic_labels": {**{k: v["label"] for k, v in rules["topics"].items()}, "fund_change": "Changes to your funds"}, "failed": failed}
 
 
 def http_get(url, timeout=20):
