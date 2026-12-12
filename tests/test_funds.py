@@ -32,3 +32,22 @@ def test_every_source_name_used_by_fetch_exists(tmp_path):
     assert d["BGBL"]["franking"]["source"].startswith("Assumption")
     t = json.loads((tmp_path / "trust.json").read_text())
     assert t["VHY"]["facts"]["source"].startswith("Issuer PDS")
+
+
+def test_target_percentages_add_to_100_and_the_watchlist_has_none():
+    targets = {t: e["target_pct"] for t, e in ETFS.items() if e.get("target_pct")}
+    assert targets == {"A200": 35, "BGBL": 20, "VHY": 20, "IFRA": 15, "ASIA": 10}
+    for t in ("HYLD", "TOLL", "MVR"):
+        assert ETFS[t]["watch_reason"] and "target_pct" not in ETFS[t]
+
+
+def test_the_weekly_refresh_fetches_all_eight_funds(tmp_path):
+    import datetime as dt, json
+    import fetch
+    from etf.provider import FakeProvider
+    mine = [e for e in ETFS.values() if e.get("role")]
+    d = [(dt.date(2025, 1, 1) + dt.timedelta(days=i)).isoformat() for i in range(400)]
+    fetch.run(FakeProvider({e["ticker"]: (d, [50.0] * 400) for e in mine}), list(ETFS.values()), tmp_path, dt.datetime(2026, 2, 6))
+    assert {e["ticker"] for e in mine} <= set(json.loads((tmp_path / "metrics.json").read_text()))
+    assert len(mine) == 8
+    assert "fetch.py" in (fetch.ROOT / ".github/workflows/refresh.yml").read_text()

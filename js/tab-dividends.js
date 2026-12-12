@@ -5,12 +5,13 @@ import { trustBadge, fmtPct, esc } from './ui.js';
 const money = v => '$' + Math.round(v).toLocaleString('en-AU');
 const money2 = v => '$' + v.toFixed(2);
 
-export function render(el, ctx) {
-  const funds = ctx.etfs.filter(e => ctx.dividends[e.ticker]);
+export function render(el, ctx, showWatch = false) {
+  const funds = ctx.etfs.filter(e => ctx.dividends[e.ticker] && (e.target_pct || showWatch));
   const inc0 = (ctx.store.get('tax:in', {}) || {}).inc ?? 100000;
   const v0 = ctx.store.get('div:in', { t: 'A200', amt: 20000 });
   el.innerHTML = `
   <div class="takeaway" id="tk"></div>
+  <label class="sub toggle"><input type="checkbox" id="watch"${showWatch ? ' checked' : ''}> Show watchlist</label>
   <div class="card"><div class="row">
     <div><label for="df">Fund</label><select id="df">${funds.map(e => `<option value="${esc(e.ticker)}">${esc(e.ticker)} – ${esc(e.name)}</option>`).join('')}</select></div>
     <div><label for="da">Amount invested ($)</label><input id="da" type="number" min="0" step="1000" value="${v0.amt}"></div>
@@ -61,5 +62,6 @@ export function render(el, ctx) {
     q('bd').innerHTML = `Payments: ${trustBadge(d.trust)} · Franking: ${trustBadge(d.franking)}${frNote}`;
     q('pay').innerHTML = '<tr><th>Date</th><th>$ per unit</th><th>You would get</th></tr>' + [...d.recent].reverse().map(p => `<tr><td>${esc(p.date)}</td><td>${money2(p.amount)}</td><td>${money2(p.amount * units)}</td></tr>`).join('');
   };
+  q('watch').onchange = e => render(el, ctx, e.target.checked);
   q('df').onchange = draw; q('da').oninput = draw; q('di').oninput = draw; draw();
 }

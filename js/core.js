@@ -46,6 +46,7 @@ export function pick(saved, list, fallback) {
 
 export const TYPE_NAMES = { core: 'Core', tech: 'Tech & AI', healthcare: 'Healthcare', infrastructure: 'Infrastructure', income: 'Income shares', resources: 'Resources', reference: 'Single stocks' };
 export const ROLE_NAMES = { core: 'Core', income: 'Income', high_risk: 'High risk', watchlist: 'Watchlist' };
+export const roleLabel = e => e.role_label || ROLE_NAMES[e.role] || '–';
 
 // Funds whose latest price is older than `days` (a failing ticker can go stale while the rest refresh).
 export function staleTickers(metrics, now = new Date(), days = 10) {

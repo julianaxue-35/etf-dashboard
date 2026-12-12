@@ -1,6 +1,8 @@
 import { lineChart, groupedBar } from './charts.js';
 import { monthlyNeeded, balanceAt, rollingDca, buildSchedule, nextMonthStart } from './contrib.js';
 import { priceBadge, fmtPct, esc } from './ui.js';
+import { portfolioCards, brokerageSetting } from './plan-portfolio.js';
+import { toUnits } from './portfolio.js';
 
 const money = v => '$' + Math.round(v).toLocaleString('en-AU');
 const RATES = [0.06, 0.08, 0.10];
@@ -9,6 +11,8 @@ export function render(el, ctx) {
   const s = ctx.store, v0 = s.get('plan:in', { goal: 50000, start: 20000, yrs: 10, t: 'A200', lump: 12000 });
   const funds = ctx.etfs.filter(e => ctx.prices[e.ticker] && e.category !== 'reference');
   el.innerHTML = `
+  <div id="pfolio"></div>
+  <details class="other" id="old"><summary>Other tools (goal calculator, lump sum test, buying schedule)</summary>
   <div class="takeaway" id="tk"></div>
   <div class="card"><h2>How much to add each month</h2>
     <div class="row"><div><label for="pg">Goal ($)</label><input id="pg" type="number" min="0" step="5000" value="${v0.goal}"></div>
@@ -28,8 +32,8 @@ export function render(el, ctx) {
     <details class="more"><summary>More</summary>Tested on every 12-month window in the last 3 years of weekly prices. Spread = one-twelfth bought each month; cash waiting earns nothing here (a savings account would help it slightly). History here is mostly a rising market, which favours lump sums; spreading mainly reduces regret if prices fall soon after you buy.</details></div>
   <div class="card"><h2>Your buying plan</h2>
     <div class="row"><div><label for="sm">Months to spread over</label><input id="sm" type="number" min="1" max="60" value="12"></div>
-    <div><label for="sd">First buy on</label><input id="sd" type="date"></div>
-    <div><label for="sb">Brokerage per buy ($) <span class="sub">assumed: check your broker</span></label><input id="sb" type="number" min="0" step="1" value="5"></div></div>
+    <div><label for="sd">First buy on</label><input id="sd" type="date"></div></div>
+    <div class="sub">Brokerage comes from the setting in My portfolio. Units use the fund chosen above, at its latest price.</div>
     <div class="sub" id="smsg" role="alert"></div>
     <div class="chart" style="height:220px"><canvas id="c3" role="img" aria-label="Money invested over time"></canvas></div>
     <div class="tablewrap"><table id="st"></table></div>
@@ -37,8 +41,9 @@ export function render(el, ctx) {
     <details class="more"><summary>More</summary><ul class="tight">
       <li>Buying a little each month means you buy at highs and lows, so your average price smooths out. It does not guarantee a lower price than buying in one go.</li>
       <li>Money waiting to be invested should sit in savings, where it earns interest.</li>
-      <li>Brokerage is an assumption; many brokers charge per trade, so fewer, larger buys cost less.</li></ul></details></div>`;
+      <li>Check your broker's fee; with a fee per trade, fewer, larger buys cost less.</li></ul></details></div></details>`;
   const q = id => el.querySelector('#' + id);
+  portfolioCards(q('pfolio'), ctx, () => draw());
   q('sd').value = nextMonthStart();
   q('pf').value = funds.some(e => e.ticker === v0.t) ? v0.t : funds[0].ticker;
   const draw = () => {
@@ -58,11 +63,12 @@ export function render(el, ctx) {
     }
     q('tb').innerHTML = priceBadge(ctx.trust, inp.t);
     try {
-      const sch = buildSchedule({ amount: inp.lump, months: +q('sm').value, start: q('sd').value, brokerage: +q('sb').value });
+      const fee = brokerageSetting(s), price = ctx.metrics[inp.t].last_close;
+      const sch = buildSchedule({ amount: inp.lump, months: +q('sm').value, start: q('sd').value, brokerage: fee });
       q('smsg').textContent = '';
       lineChart(q('c3'), [{ label: 'Total invested ($)', dates: sch.rows.map(r => r.date), values: sch.rows.map(r => r.cumulative) }], 'Invested ($)');
-      q('st').innerHTML = '<tr><th>#</th><th>Date</th><th>Buy</th><th>Brokerage</th><th>Total invested</th></tr>' + sch.rows.map(r => `<tr><td>${r.n}</td><td>${r.date}</td><td>${'$' + r.buy.toFixed(2)}</td><td>${'$' + r.brokerage.toFixed(2)}</td><td>${money(r.cumulative)}</td></tr>`).join('');
-      q('sn').innerHTML = `<li>${sch.rows.length} buys of about ${money(sch.rows[0].buy)} each.</li><li>Brokerage totals ${money(sch.totalBrokerage)} (${fmtPct(sch.brokeragePct, 1)} of the amount), against ${money(+q('sb').value)} for a single lump-sum buy.</li>`;
+      q('st').innerHTML = `<tr><th>#</th><th>Date</th><th>Buy</th><th>Units of ${esc(inp.t)}</th><th>Left over</th><th>Brokerage</th><th>Total invested</th></tr>` + sch.rows.map(r => { const u = toUnits(r.buy, price, 0); return `<tr><td>${r.n}</td><td>${r.date}</td><td>${'$' + r.buy.toFixed(2)}</td><td>${u.units}</td><td>${'$' + u.leftover.toFixed(2)}</td><td>${'$' + r.brokerage.toFixed(2)}</td><td>${money(r.cumulative)}</td></tr>`; }).join('');
+      q('sn').innerHTML = `<li>${sch.rows.length} buys of about ${money(sch.rows[0].buy)} each.</li><li>Brokerage totals ${money(sch.totalBrokerage)} (${fmtPct(sch.brokeragePct, 1)} of the amount), against ${money(fee)} for a single lump-sum buy.</li>`;
     } catch (e) { q('smsg').textContent = e.message; q('st').innerHTML = ''; q('sn').innerHTML = ''; }
     const p = ctx.prices[inp.t].p, r = rollingDca(p, 12);
     if (!r || !(inp.lump >= 0)) { q('dl').innerHTML = '<li>Not enough price history for this test.</li>'; return; }
@@ -70,5 +76,5 @@ export function render(el, ctx) {
     q('dl').innerHTML = `<li>Spreading beat a lump sum in <b>${fmtPct(r.dcaWinRate, 0)}</b> of ${r.windows} past 12-month windows.</li>
       <li>Typically a lump sum was ${fmtPct(Math.abs(r.medianDiff), 1)} ${r.medianDiff >= 0 ? 'better' : 'worse'}; in the worst window it was ${fmtPct(Math.abs(r.worstLumpDiff), 0)} ${r.worstLumpDiff >= 0 ? 'better' : 'worse'}.</li>`;
   };
-  ['pg', 'ps', 'py', 'pl', 'sm', 'sd', 'sb'].forEach(id => q(id).oninput = draw); q('pf').onchange = draw; draw();
+  ['pg', 'ps', 'py', 'pl', 'sm', 'sd'].forEach(id => q(id).oninput = draw); q('pf').onchange = draw; draw();
 }
