@@ -71,6 +71,23 @@ def _mentions(title, rule):
     return any(m and m.search(title or "") for m in (_matcher(rule.get("keywords", [])), _matcher(rule.get("case_sensitive", []), True)))
 
 
+# Kept in step with isFundChange in js/news.js.
+FUND_CHANGE = re.compile(r"\b(?:fees?|management costs?|index change|new index|closure|clos(?:e|es|ing) (?:the )?(?:fund|etf)|to close|"
+                         r"delist\w*|terminat\w*|wind(?:ing|s)?[ -]?up|merg\w*|distributions?|dividends?)\b|\b(?:chang|switch|replac)\w*\b.*\bindex\b", re.I)
+
+
+def funds_named(title, etfs):
+    """My funds (those with a role) named in the headline, by ticker (capitals) or fund name."""
+    out = []
+    for e in etfs:
+        if not e.get("role"):
+            continue
+        name = re.sub(r"\s+ETF$", "", e.get("name", ""))
+        if re.search(r"(?<!\w)%s(?!\w)" % re.escape(e["ticker"]), title or "") or (name and name.lower() in (title or "").lower()):
+            out.append(e["ticker"])
+    return out
+
+
 def tag_item(title, rules, etfs, source_id=None):
     topics, tickers = [], set()
     au = rules.get("au_only", {})
@@ -88,7 +105,11 @@ def tag_item(title, rules, etfs, source_id=None):
     pos = len(_matcher(rules.get("positive", [])).findall(title or "")) if rules.get("positive") else 0
     tone = "negative" if neg > pos else "positive" if pos > neg else "neutral"
     cm = _matcher(rules.get("context", []))
-    return {"topics": topics, "tickers": sorted(tickers), "tone": tone, "context": bool(cm.search(title or "")) if cm else True}
+    context = bool(cm.search(title or "")) if cm else True
+    named = funds_named(title, etfs)
+    if named and FUND_CHANGE.search(title or ""):      # news about my own fund is always collected
+        topics.append("fund_change"); tickers.update(named); context = True
+    return {"topics": topics, "tickers": sorted(tickers), "tone": tone, "context": context}
 
 
 def _tokens(s):
@@ -172,7 +193,7 @@ def build_news(raw, sources, rules, etfs, now, max_age_days=7, cap=80, per_sourc
                       "trust": {"score": ts["score"], "reasons": ts["reasons"], "source": src.get("name", c["source_id"])}})
         for t in c["topics"]:
             by_topic[t] = by_topic.get(t, 0) + 1
-    return {"updated_utc": now.isoformat(), "items": items, "by_topic": by_topic, "topic_labels": {k: v["label"] for k, v in rules["topics"].items()}, "failed": failed}
+    return {"updated_utc": now.isoformat(), "items": items, "by_topic": by_topic, "topic_labels": {**{k: v["label"] for k, v in rules["topics"].items()}, "fund_change": "Changes to your funds"}, "failed": failed}
 
 
 def http_get(url, timeout=20):

@@ -1,31 +1,29 @@
 // Keep / Watch / Review signal and pros & cons. Rules-based and fully visible: every threshold
 // comes from config/signal_rules.json and every reason names the number behind it.
 // This is an indicator for a long-term investor, never an instruction to buy or sell.
-import { dipStatus } from './dips.js';
 import { fmtPct } from './ui.js';
 
 const num = x => typeof x === 'number' && Number.isFinite(x);
 const p0 = x => fmtPct(Math.abs(x), 0);
 const sector = s => String(s || '').replace(/_/g, ' ');
 
-export function fundSignal({ ticker, metrics, news, now = new Date(), dipLevels = [-0.15, -0.25, -0.35], trustPrice } = {}, rules) {
-  if (!metrics || !num(metrics.drawdown_from_peak)) return { level: 'Unknown', reasons: ['Not enough data to judge.'], why: '', dip: { hit: [], next: null } };
-  const dd = metrics.drawdown_from_peak, gap = metrics.ma200_gap, r12 = metrics.ret_12m;
-  const watch = [], good = [];
+// Flags rest on long-term price history and data quality only: a short-term fall or a week's headlines never raise one.
+export function fundSignal({ metrics, now = new Date(), trustPrice } = {}, rules) {
+  if (!metrics || !num(metrics.drawdown_from_peak)) return { level: 'Unknown', reasons: ['Not enough data to judge.'], why: '' };
+  const dd = metrics.drawdown_from_peak, c3 = metrics.cagr_3y;
+  const watch = [];
   const days = metrics.last_date ? Math.floor((now.getTime() - Date.parse(metrics.last_date)) / 86400000) : null;
   if (num(days) && days > rules.stale_days) watch.push(`Price data is ${days} days old.`);
   if (trustPrice && trustPrice.crosscheck === false) watch.push('Price differs from a second source: check before acting.');
-  if (dd <= rules.watch_drawdown) watch.push(`${p0(dd)} below its 3-year peak.`); else good.push(`Within ${p0(dd)} of its 3-year peak.`);
-  if (num(gap) && gap < rules.watch_ma_gap) watch.push(`Price is ${p0(gap)} below its 200-day average (a downtrend).`); else if (num(gap) && gap >= 0) good.push('Above its 200-day average.');
-  if (num(r12) && r12 < 0) watch.push(`Lost ${p0(r12)} over the last 12 months.`); else if (num(r12)) good.push(`Up ${p0(r12)} over the last 12 months.`);
-  const negN = (news || []).filter(i => (i.tickers || []).includes(ticker) && i.tone === 'negative').length;
-  if (negN >= rules.neg_news_watch) watch.push(`${negN} negative stories this week could affect it.`);
-  const review = dd <= rules.review_drawdown && num(gap) && gap < 0 && num(r12) && r12 < 0;
+  const losing = num(c3) && c3 < rules.watch_cagr_3y;
+  if (losing) watch.push(`Lost ${p0(c3)} a year over the last 3 years.`);
+  const review = losing && dd <= rules.review_drawdown;
   const level = review ? 'Review' : watch.length ? 'Watch' : 'Keep';
   const why = { Keep: 'Nothing here suggests changing a long-term plan.',
     Watch: 'Worth watching. On its own this is not a reason to sell.',
-    Review: 'Check why it is falling and whether your reason for owning it still holds. This is not an instruction to sell.' }[level];
-  return { level, reasons: watch.length ? watch : good, why, dip: dipStatus(dd, dipLevels) };
+    Review: 'Check why it has lost money over years and whether your reason for owning it still holds. This is not an instruction to sell.' }[level];
+  const good = [num(c3) ? `Returned ${p0(c3)} a year over 3 years.` : 'Under 3 years of history: only data checks apply.'];
+  return { level, reasons: watch.length ? watch : good, why };
 }
 
 export function prosCons({ etf, metrics, dividends, holdings } = {}, rules) {

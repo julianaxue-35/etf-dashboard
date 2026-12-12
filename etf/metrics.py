@@ -62,6 +62,34 @@ def window(dates, prices, years):
     return [dates[i] for i in keep], [prices[i] for i in keep]
 
 
+def change_over_days(dates, prices, days=7):
+    """Latest close against the last close at least `days` calendar days earlier."""
+    if len(dates) < 2:
+        return None
+    cutoff = date.fromisoformat(dates[-1][:10]).toordinal() - days
+    for d, p in zip(reversed(dates), reversed(prices)):
+        if date.fromisoformat(d[:10]).toordinal() <= cutoff:
+            return prices[-1] / p - 1
+    return None
+
+
+def largest_falls(dates, prices, n=3, min_fall=0.10):
+    """Biggest peak-to-bottom falls, with when the old peak was reached again (None = not yet)."""
+    falls, peak, peak_d, low, low_d = [], None, None, None, None
+    for d, p in zip(dates, prices):
+        if p is None or math.isnan(p) or p <= 0:
+            continue
+        if peak is None or p >= peak:
+            if low is not None and low / peak - 1 <= -min_fall:
+                falls.append({"peak": peak_d, "trough": low_d, "recovered": d[:10], "depth": low / peak - 1})
+            peak, peak_d, low, low_d = p, d[:10], None, None
+        elif low is None or p < low:
+            low, low_d = p, d[:10]
+    if low is not None and low / peak - 1 <= -min_fall:
+        falls.append({"peak": peak_d, "trough": low_d, "recovered": None, "depth": low / peak - 1})
+    return sorted(falls, key=lambda f: f["depth"])[:n]
+
+
 def rolling_summary(prices, window=252, floor=0.06):
     """Return over every `window`-day stretch: worst, best, median, share negative, share below `floor`."""
     p = _clean(prices)

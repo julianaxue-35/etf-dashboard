@@ -1,4 +1,4 @@
-"""Daily pipeline: fetch -> metrics -> scenarios -> write data/*.json.
+"""Weekly pipeline: fetch -> metrics -> scenarios -> write data/*.json.
 Failures never wipe good data: a failed ticker keeps its previous entry."""
 from __future__ import annotations
 import json, pathlib, sys
@@ -40,7 +40,8 @@ def _entry(etf, dates, closes):
         "max_drawdown_3y": M.max_drawdown(p3),
         "drawdown_from_peak": M.drawdown_from_peak(p3),
         "history_years": round(hy, 2), "limited_history": hy < 3,
-        "last_close": closes[-1], "last_date": dates[-1],
+        "first_date": dates[0], "last_close": closes[-1], "last_date": dates[-1],
+        "ret_7d": M.change_over_days(dates, closes, 7), "falls": M.largest_falls(dates, closes),
     }
     metrics.update({"ma200_gap": M.ma_gap(closes, 200), "ret_12m": M.trailing_return(closes, 252)})
     rs = M.rolling_summary(closes, 252, 0.06)          # every 12-month stretch in the full history (up to 10 years)
@@ -124,7 +125,7 @@ def run(provider, etfs, out_dir, now, sources=None, second_price=None):
                                   "reasons": pt["reasons"], "crosscheck": cc["ok"], "gap": cc["gap"],
                                   "checked_against": "ASX website data service" if cc["ok"] is not None else None},
                         "facts": facts}
-        except Exception:   # one bad ticker must never stop the whole daily run
+        except Exception:   # one bad ticker must never stop the whole run
             failed.append(t)
     if len(failed) < len(etfs):
         for n, v in (("prices", prices), ("metrics", metrics), ("scenarios", scen), ("trust", trust), ("dividends", divs_out), ("holdings", hold_out)):

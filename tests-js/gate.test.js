@@ -11,7 +11,7 @@ test('checkPasscode true only for right passcode', async () => {
 
 test('isStale', () => {
   const now = new Date('2026-11-22T00:00:00Z');
-  assert.equal(isStale({ updated_utc: '2026-11-18T00:00:00Z' }, now), true);
+  assert.equal(isStale({ updated_utc: '2026-11-12T00:00:00Z' }, now), true);
   assert.equal(isStale({ updated_utc: '2026-11-20T12:00:00Z' }, now), false);
   assert.equal(isStale({}, now), true);          // never updated = stale
   assert.equal(isStale(null, now), true);

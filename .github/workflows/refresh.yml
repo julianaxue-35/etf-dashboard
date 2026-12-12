@@ -1,7 +1,8 @@
 name: Refresh ETF data
 on:
   schedule:
-    - cron: "0 20 * * *"   # 06:00 Melbourne (AEST) / 07:00 (AEDT)
+    # Friday 22:00 UTC = Saturday 9am AEDT (summer) / 8am AEST (winter) in Melbourne. GitHub can start it hours late.
+    - cron: "0 22 * * 5"
   workflow_dispatch:
 permissions:
   contents: write
@@ -25,7 +26,7 @@ jobs:
           git config user.name "etf-refresh-bot"
           git config user.email "actions@users.noreply.github.com"
           git add data/
-          git diff --cached --quiet || git commit -m "data: daily refresh"
+          git diff --cached --quiet || git commit -m "data: weekly refresh"
           git push
   deploy:
     needs: refresh                     # bot commits do not trigger workflows, so deploy from here

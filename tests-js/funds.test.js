@@ -1,7 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { myFunds, otherFunds, pick } from '../js/core.js';
-import { specificNews } from '../js/news.js';
 import { feeLabel } from '../js/ui.js';
 import { prosCons } from '../js/signal.js';
 import { readFileSync } from 'node:fs';
@@ -38,10 +37,4 @@ test('currency wording follows each fund hedging label', () => {
   assert.doesNotMatch(cons('ASIA'), /are not hedged/);
   assert.match(cons('ASIA'), /No franking/);
   assert.doesNotMatch(cons('TOLL'), /hedg/i);
-});
-
-test('an overseas market-wide story still counts as market-wide when Australian funds are excluded from it', () => {
-  const all = ['A200', 'VHY', 'BGBL', 'ASIA', 'TOLL', 'IFRA'], overseas = ['BGBL', 'ASIA', 'TOLL', 'IFRA'];
-  const broad = { tickers: overseas }, narrow = { tickers: ['ASIA'] };
-  assert.deepEqual(specificNews([broad, narrow], all, 0.8, overseas), [narrow]);
 });

@@ -3,13 +3,13 @@ import { checkPasscode, isStale, staleTickers, makeStore, myFunds } from './core
 
 const store = makeStore(window.localStorage || { getItem() { throw 0; }, setItem() { throw 0; } });
 const TABS = [
-  { id: 'today', label: 'Today', mod: './tab-today.js' },
+  { id: 'today', label: 'This week', mod: './tab-today.js' },
   { id: 'news', label: 'News', mod: './tab-news.js' },
   { id: 'funds', label: 'Funds', mod: './tab-funds.js' },
   { id: 'compare', label: 'Compare', mod: './tab-compare.js' },
   { id: 'dividends', label: 'Dividends', mod: './tab-dividends.js' },
   { id: 'scenarios', label: 'Scenarios', mod: './tab-scenarios.js' },
-  { id: 'dips', label: 'Dips', mod: './tab-dips.js' },
+  { id: 'falls', label: 'Falls in context', mod: './tab-falls.js' },
   { id: 'risk', label: 'Risk', mod: './tab-risk.js' },
   { id: 'aftertax', label: 'After-tax', mod: './tab-aftertax.js' },
   { id: 'plan', label: 'Plan', mod: './tab-plan.js' },
@@ -46,8 +46,8 @@ async function start() {
   catch (e) { $('view').textContent = 'Could not load data. Try again later.'; return; }
   const when = ctx.meta.updated_utc ? new Date(ctx.meta.updated_utc + 'Z') : null;
   $('updated').textContent = when ? 'Data updated ' + when.toLocaleString('en-AU', { dateStyle: 'medium', timeStyle: 'short' }) : 'Data not yet updated';
-  if (isStale(ctx.meta)) { $('stale').hidden = false; $('stale').textContent = 'Data is more than 3 days old. Prices below may be out of date.'; }
-  else if (staleTickers(ctx.metrics).length) { $('stale').hidden = false; $('stale').textContent = 'Prices for ' + staleTickers(ctx.metrics).join(', ') + ' are more than 5 days old. Treat those figures with caution.'; }
+  if (isStale(ctx.meta)) { $('stale').hidden = false; $('stale').textContent = 'Data is more than 9 days old. Prices below may be out of date.'; }
+  else if (staleTickers(ctx.metrics).length) { $('stale').hidden = false; $('stale').textContent = 'Prices for ' + staleTickers(ctx.metrics).join(', ') + ' are more than 9 days old. Treat those figures with caution.'; }
   else if (ctx.meta.failed && ctx.meta.failed.length) { $('stale').hidden = false; $('stale').textContent = 'Latest refresh failed for: ' + ctx.meta.failed.join(', ') + '. Showing last good data for these.'; }
   const nav = $('nav');
   TABS.forEach(t => { const b = document.createElement('button'); b.textContent = t.label; b.dataset.id = t.id; b.onclick = () => show(ctx, t.id); nav.appendChild(b); });

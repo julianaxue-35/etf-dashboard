@@ -11,6 +11,7 @@ h1{font-size:1.25rem;margin:0}
 .banner{background:#fff4d6;color:#5c4200;border:1px solid #f0d27a;border-radius:8px;padding:8px 12px;margin:10px 0;font-size:.9rem}
 @media (prefers-color-scheme:dark){.banner{background:#3a2f12;color:#f3d98a;border-color:#6b5517}}
 nav{display:flex;gap:6px;overflow-x:auto;padding:10px 0}
+@media(min-width:900px){nav{flex-wrap:wrap}}
 nav button{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:6px 14px;font:inherit;cursor:pointer;white-space:nowrap}
 nav button[aria-current=true]{background:var(--brand);color:var(--brand-ink);border-color:var(--brand)}
 .takeaway{background:var(--card);border-left:4px solid var(--brand);border-radius:8px;padding:10px 14px;margin:8px 0 14px;font-weight:600}

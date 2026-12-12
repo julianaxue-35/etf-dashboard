@@ -48,5 +48,10 @@
   "id": "google_resources",
   "name": "Google News: ASX resources",
   "url": "https://news.google.com/rss/search?q=ASX+iron+ore+OR+gold+price+OR+oil+price+OR+mining+shares&hl=en-AU&gl=AU&ceid=AU:en"
+ },
+ {
+  "id": "google_funds",
+  "name": "Google News: your funds",
+  "url": "https://news.google.com/rss/search?q=%28A200+OR+BGBL+OR+VHY+OR+IFRA+OR+ASIA+OR+HYLD+OR+TOLL+OR+MVR%29+ETF+%28fee+OR+distribution+OR+index+OR+closure+OR+merger%29&hl=en-AU&gl=AU&ceid=AU:en"
  }
 ]

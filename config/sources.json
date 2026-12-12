@@ -372,5 +372,22 @@
    "transparent": "Source document not recorded here.",
    "timely": "Franking changes with every payment."
   }
+ },
+ "google_funds": {
+  "id": "google_funds",
+  "name": "Google News: your funds",
+  "type": "aggregator",
+  "url": "",
+  "scores": {
+   "primary": 8,
+   "independent": 10,
+   "transparent": 8,
+   "timely": 14
+  },
+  "reasons": {
+   "primary": "A search results page: the original outlet behind each headline is not checked.",
+   "independent": "Ranking is automatic and can surface weak or sponsored sites.",
+   "transparent": "No editorial standards apply to what appears."
+  }
  }
 }

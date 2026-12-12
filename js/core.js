@@ -13,7 +13,7 @@ export async function checkPasscode(input, hash) {
   return (await sha256Hex(input)) === hash;
 }
 
-export function isStale(meta, now = new Date(), days = 3) {
+export function isStale(meta, now = new Date(), days = 9) {
   if (!meta || !meta.updated_utc) return true;
   const t = Date.parse(meta.updated_utc.endsWith('Z') ? meta.updated_utc : meta.updated_utc + 'Z');
   if (Number.isNaN(t)) return true;
@@ -48,9 +48,30 @@ export const TYPE_NAMES = { core: 'Core', tech: 'Tech & AI', healthcare: 'Health
 export const ROLE_NAMES = { core: 'Core', income: 'Income', high_risk: 'High risk', watchlist: 'Watchlist' };
 
 // Funds whose latest price is older than `days` (a failing ticker can go stale while the rest refresh).
-export function staleTickers(metrics, now = new Date(), days = 5) {
+export function staleTickers(metrics, now = new Date(), days = 10) {
   return Object.entries(metrics || {}).filter(([, m]) => {
     const t = m && m.last_date ? Date.parse(m.last_date) : NaN;
     return Number.isNaN(t) || (now.getTime() - t) / 86400000 > days;
   }).map(([k]) => k);
 }
+
+// Date (YYYY-MM-DD) of the next Saturday refresh, in Melbourne: the first Saturday after the last update,
+// or the coming one if that has already passed.
+export function nextUpdate(updatedUtc, now = new Date()) {
+  const day = d => Date.parse(new Intl.DateTimeFormat('en-CA', { timeZone: 'Australia/Melbourne', year: 'numeric', month: '2-digit', day: '2-digit' }).format(d));
+  const sat = t => t + ((6 - new Date(t).getUTCDay() + 7) % 7) * 86400000;
+  const today = day(now);
+  const last = updatedUtc ? day(new Date(updatedUtc.endsWith('Z') ? updatedUtc : updatedUtc + 'Z')) : today;
+  let next = sat(last + 86400000);
+  if (next < today) next = sat(today);
+  return new Date(next).toISOString().slice(0, 10);
+}
+
+// Falls in context: does this fund's history reach back to the 2020 COVID fall?
+export function historyNote({ first_date, history_years }) {
+  if (first_date && first_date.slice(0, 7) <= '2020-02') return `${history_years.toFixed(0)} years of history, which includes the 2020 COVID fall.`;
+  return `Only ${history_years.toFixed(1)} years of history: it may not include a major crash.`;
+}
+
+// Deepest fall in the fund's history (0 = none of 10% or more; null = not calculated yet).
+export const largestFall = m => (m && m.falls ? (m.falls.length ? m.falls[0].depth : 0) : null);

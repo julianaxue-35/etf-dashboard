@@ -25,15 +25,30 @@ export function affectsLabel(tickers, totalFunds) {
   return tickers.length <= 4 ? tickers.join(', ') : tickers.slice(0, 4).join(', ') + ` +${tickers.length - 4} more`;
 }
 
-export function toneSummary(items) {
-  const out = { negative: 0, positive: 0, neutral: 0, total: 0 };
-  for (const i of items || []) { out[i.tone in out ? i.tone : 'neutral']++; out.total++; }
-  return out;
-}
+// Calm mode: headlines about prices moving are hidden, unless they report a change to one of my funds.
+const PRICE_MOVE = new RegExp('\\b(?:' + [
+  'fall(?:s|ing|en)?', 'fell', 'drop(?:s|ped|ping)?', 'slid(?:e|es|ing)?', 'sink(?:s|ing)?', 'sank', 'plung\\w*', 'tumbl\\w*', 'slump\\w*',
+  'crash\\w*', 'rout', 'sell(?:s|ing)?[- ]?off', 'sell everything', 'bloodbath', 'wipe(?:s|d)?', 'wipeout', 'correction', 'bear market',
+  'bull market', 'surg(?:e|es|ed|ing)', 'declin(?:e|es|ed|ing)', '(?:end|close|finish)(?:s|es|ed|ing)? (?:sharply )?(?:higher|lower)', 'soar\\w*', 'jump(?:s|ed|ing)?', 'rall(?:y|ies|ied|ying)', 'rebound\\w*', 'record high', 'worst (?:day|week|month)',
+  'best (?:day|week)', 'share price', '(?:up|down) \\d+(?:\\.\\d+)? ?(?:%|per ?cent|points)',
+  '(?:shares?|stocks?|sharemarket|markets?|ASX(?: 200)?|index)\\b.{0,40}\\b(?:rises?|rose|gains?|higher|lower|climb\\w*|dips?|sharply)',
+].join('|') + ')(?![\\w])', 'i');
+// Kept in step with FUND_CHANGE in etf/news.py.
+const FUND_CHANGE = /\b(?:fees?|management costs?|index change|new index|closure|clos(?:e|es|ing) (?:the )?(?:fund|etf)|to close|delist\w*|terminat\w*|wind(?:ing|s)?[ -]?up|merg\w*|distributions?|dividends?)\b|\b(?:chang|switch|replac)\w*\b.*\bindex\b/i;
 
-// Stories tagged to (almost) every fund say something about the whole market, not about one fund.
-// Overseas stories never reach Australian funds, so "almost every overseas fund" is market-wide too.
-export function specificNews(items, fundTickers, share = 0.8, overseas = []) {
-  const groups = [fundTickers, overseas].filter(g => g && g.length).map(g => new Set(g));
-  return (items || []).filter(i => groups.every(g => (i.tickers || []).filter(t => g.has(t)).length < g.size * share));
+const namesFund = (title, funds) => (funds || []).some(e => new RegExp(`(?<!\\w)${e.ticker}(?!\\w)`).test(title)
+  || title.toLowerCase().includes(e.name.replace(/\s+ETF$/, '').toLowerCase()));
+
+export const isFundChange = (title, funds) => FUND_CHANGE.test(title || '') && namesFund(title || '', funds);
+
+// Interest rates and inflation matter to a long-term plan: never hidden.
+const ALWAYS = /\b(?:RBA|cash rates?|interest[- ]rates?|inflation)\b/i;
+
+export function splitNews(items, myFunds) {
+  const shown = [], hidden = [];
+  for (const i of items || []) {
+    const move = PRICE_MOVE.test(i.title || '') || (i.topics || []).includes('selloff');
+    (move && !ALWAYS.test(i.title || '') && !isFundChange(i.title, myFunds) ? hidden : shown).push(i);
+  }
+  return { shown, hidden };
 }

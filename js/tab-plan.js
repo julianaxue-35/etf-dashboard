@@ -37,7 +37,6 @@ export function render(el, ctx) {
     <details class="more"><summary>More</summary><ul class="tight">
       <li>Buying a little each month means you buy at highs and lows, so your average price smooths out. It does not guarantee a lower price than buying in one go.</li>
       <li>Money waiting to be invested should sit in savings, where it earns interest.</li>
-      <li>You could also keep some cash for the dip levels on the Dips tab and buy extra if prices fall a long way.</li>
       <li>Brokerage is an assumption; many brokers charge per trade, so fewer, larger buys cost less.</li></ul></details></div>`;
   const q = id => el.querySelector('#' + id);
   q('sd').value = nextMonthStart();
