@@ -4,6 +4,7 @@ import { checkPasscode, isStale, staleTickers, makeStore, myFunds } from './core
 const store = makeStore(window.localStorage || { getItem() { throw 0; }, setItem() { throw 0; } });
 const TABS = [
   { id: 'today', label: 'This week', mod: './tab-today.js' },
+  { id: 'holdings', label: 'My holdings', mod: './tab-holdings.js' },
   { id: 'news', label: 'News', mod: './tab-news.js' },
   { id: 'funds', label: 'Funds', mod: './tab-funds.js' },
   { id: 'compare', label: 'Compare', mod: './tab-compare.js' },
@@ -21,13 +22,14 @@ async function loadData() {
   const get = n => fetch(`data/${n}.json`, { cache: 'no-cache' }).then(r => r.json());
   const [prices, metrics, scenarios, meta, trust, dividends, holdings] = await Promise.all(
     ['prices', 'metrics', 'scenarios', 'meta', 'trust', 'dividends', 'holdings'].map(get));
+  const june2027 = await fetch('data/cgt_prices.json', { cache: 'no-cache' }).then(r => r.json()).catch(() => ({}));
   const cfg = n => fetch(`config/${n}.json`).then(r => r.json());
   const [rules, rask, tools] = await Promise.all(['signal_rules', 'rask_notes', 'github_tools'].map(cfg));
   const stress = await fetch('config/history_stress.json').then(r => r.json()).catch(() => []);
   const news = await fetch('data/news.json', { cache: 'no-cache' }).then(r => r.json()).catch(() => null);
   const etfs = await fetch('config/etfs.json').then(r => r.json());
   const tax = await fetch('config/tax.json').then(r => r.json());
-  return { prices, metrics, scenarios, meta, trust, dividends, holdings, rules, rask, tools, news, stress, etfs, tax };
+  return { prices, metrics, scenarios, meta, trust, dividends, holdings, rules, rask, tools, news, stress, etfs, tax, june2027 };
 }
 
 async function show(ctx, id) {

@@ -2,15 +2,13 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { targetFunds, watchFunds, blendedFee, holdingValues, splitBudgets, furthestBelow, toUnits, planBuys, smallFirstBuys } from '../js/portfolio.js';
-import { getHoldings, setUnits, HOLDINGS_KEY } from '../js/holdings.js';
-import { makeStore, roleLabel } from '../js/core.js';
+import { roleLabel } from '../js/core.js';
 
 const read = p => fs.readFileSync(new URL('../' + p, import.meta.url), 'utf8');
 const etfs = JSON.parse(read('config/etfs.json'));
 const funds = targetFunds(etfs);
 const by = t => etfs.find(e => e.ticker === t);
 const close = (a, b) => assert.ok(Math.abs(a - b) < 0.01, `${a} != ${b}`);
-const memory = () => { const m = new Map(); return makeStore({ getItem: k => m.has(k) ? m.get(k) : null, setItem: (k, v) => m.set(k, String(v)) }); };
 const PRICES = { A200: 150, BGBL: 80, VHY: 75, IFRA: 22, ASIA: 13 };
 
 test('five target funds in order, adding to 100%, with the watchlist apart', () => {
@@ -28,15 +26,7 @@ test('role labels', () => {
 
 test('blended management fee is about 0.18% a year', () => close(blendedFee(funds), 0.177));
 
-test('holdings are stored as units under one key, and other fields survive', () => {
-  const s = memory();
-  assert.equal(HOLDINGS_KEY, 'holdings');
-  assert.deepEqual(getHoldings(s), { v: 1, units: {} });
-  s.set('holdings', { v: 1, units: { A200: 2 }, lots: [{ x: 1 }] });
-  setUnits(s, 'BGBL', 5);
-  assert.deepEqual(getHoldings(s), { v: 1, units: { A200: 2, BGBL: 5 }, lots: [{ x: 1 }] });
-  setUnits(s, 'A200', 0); setUnits(s, 'BGBL', NaN);
-  assert.deepEqual(getHoldings(s).units, {});
+test('holding values use units and the latest price', () => {
   assert.deepEqual(holdingValues(funds, { A200: 2 }, PRICES), { values: { A200: 300, BGBL: 0, VHY: 0, IFRA: 0, ASIA: 0 }, total: 300 });
 });
 

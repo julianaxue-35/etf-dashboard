@@ -25,6 +25,18 @@ class FakeProvider:
 class YahooProvider:
     """yfinance wrapper. Unofficial source: can be delayed, wrong or rate-limited.
     Uses auto-adjusted closes so distributions are included (total return)."""
+    def raw_close(self, ticker, on):
+        """(date, close) for the last trading day up to `on`, NOT adjusted for distributions."""
+        import datetime as dt
+        import yfinance as yf
+        day = dt.date.fromisoformat(on)
+        try:
+            h = yf.Ticker(ticker + ".AX").history(start=day - dt.timedelta(days=7), end=day + dt.timedelta(days=1), auto_adjust=False)
+            h = h.dropna(subset=["Close"])
+            return h.index[-1].date().isoformat(), float(h["Close"].iloc[-1])
+        except Exception as e:
+            raise ProviderError(str(e))
+
     def history(self, ticker, years=10):
         import yfinance as yf
         try:

@@ -1,5 +1,6 @@
 // Australian tax estimates. Simplified on purpose: confirm with an accountant.
 // Rules come from config/tax.json (year-stamped, checked against ato.gov.au).
+import { CGT_CHANGE, discountFrom, needsDetails, parcelCost } from './holdings.js';
 
 function checkInputs({ principal, years, annualReturn, yieldPct = 0, frankingPct = 0, otherIncome = 0, saleIncome = 0 }) {
   if (!Number.isFinite(principal) || principal < 0) throw new Error('Amount cannot be negative.');
@@ -101,4 +102,39 @@ export function dividendIncome({ amount, yieldPct, frankingPct = 0, otherIncome 
   const credit = cash * (0.30 / 0.70) * frankingPct;
   const taxPayable = incomeTax(otherIncome + cash + credit, rules) - incomeTax(otherIncome, rules) - credit;
   return { cash, credit, taxPayable, netCash: cash - taxPayable };
+}
+
+// Estimated tax if every completed parcel were sold today (ignores sale brokerage and fund cost base adjustments).
+// From 1 July 2027 (Act No. 49 of 2026): units held on 30 June 2027 are treated as sold and rebought at that
+// day's market value (s 112-155). The earlier gain keeps the 50% discount; the later one is indexed once held
+// 12 months from the original purchase (s 114-10) and has the 30% minimum (Div 119).
+export function taxIfSoldToday(parcels, { prices, june2027 = {}, today, otherIncome = 0, incomeSupport = false }, rules) {
+  let other = 0, later = 0, discountable = 0, losses = 0, gain = 0, pre = 0, post = 0, skipped = 0, unknown = false;
+  const add = (g, long) => { if (g < 0) losses -= g; else if (long) discountable += g; else other += g; };
+  for (const p of parcels) {
+    if (needsDetails(p)) { skipped++; continue; }
+    const cost = parcelCost(p), value = p.units * prices[p.fund], long = today >= discountFrom(p.date);
+    gain += value - cost;
+    if (today < CGT_CHANGE) { add(value - cost, long); pre += value - cost; continue; }
+    let base = cost, from = p.date;
+    if (p.date < CGT_CHANGE) {
+      const june = june2027[p.fund];
+      if (!june) { unknown = true; continue; }
+      base = p.units * june; from = CGT_CHANGE;
+      add(base - cost, long); pre += base - cost;
+    }
+    if (value < base) { losses += base - value; post += value - base; continue; }      // losses are not indexed
+    const years = (Date.parse(today) - Date.parse(from)) / (365.25 * 86400000);
+    const g = Math.max(0, value - (long ? base * Math.pow(1 + rules.cpi_default, years) : base));
+    later += g; post += g;
+  }
+  if (unknown) return { gain, pre: null, post: null, tax: null, skipped, unknown };
+  // Simplification: losses come off undiscounted gains first, then later gains, then discounted ones.
+  let left = losses;
+  const use = g => { const u = Math.min(g, left); left -= u; return g - u; };
+  other = use(other); later = use(later); discountable = use(discountable);
+  const taxable = other + later + discountable * (1 - rules.cgt_discount);
+  let tax = incomeTax(otherIncome + taxable, rules) - incomeTax(otherIncome, rules);
+  if (later > 0 && !incomeSupport) tax += Math.max(0, rules.cgt_reform.min_rate * later - (bracketTax(otherIncome + taxable, rules) - bracketTax(otherIncome + taxable - later, rules)));
+  return { gain, pre, post, tax: Math.round(tax * 100) / 100, skipped, unknown };
 }

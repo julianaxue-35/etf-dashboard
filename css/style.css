@@ -43,3 +43,7 @@ footer{color:var(--muted);font-size:.8rem;padding:18px 0 40px}
 [hidden]{display:none!important}
 table.tw td,table.tw th{white-space:normal;text-align:left;vertical-align:top}
 details.other>summary{cursor:pointer;padding:12px 0;font-weight:600;color:var(--brand)}
+button.btn{background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:6px 12px;font:inherit;cursor:pointer;margin:6px 6px 0 0}
+button.btn.main{background:var(--brand);color:var(--brand-ink);border-color:var(--brand)}
+button.link{background:none;border:0;padding:0;font:inherit;color:var(--brand);text-decoration:underline;cursor:pointer}
+.warnbox{border-left:4px solid var(--mid)}

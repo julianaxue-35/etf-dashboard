@@ -1,5 +1,6 @@
 import { groupedBar } from './charts.js';
-import { afterTaxOutcome, superOutcome } from './tax.js';
+import { afterTaxOutcome, superOutcome, taxIfSoldToday } from './tax.js';
+import { getHoldings, SPLIT_NOTE, CGT_CHANGE } from './holdings.js';
 import { esc, trustBadge } from './ui.js';
 
 const money = v => '$' + Math.round(v).toLocaleString('en-AU');
@@ -21,6 +22,7 @@ export function render(el, ctx) {
     <div><label for="tfr">Franked (%) <span class="sub">see Dividends tab</span></label><input id="tfr" type="number" min="0" max="100" step="5"></div></div>
     <label class="sub toggle"><input type="checkbox" id="tis"${v0.sup ? ' checked' : ''}> I receive an income support payment in the year I sell (no 30% minimum tax)</label>
     <div class="sub" id="msg" role="alert"></div></div>
+  <div class="card"><label class="sub toggle"><input type="checkbox" id="mine"> Use my parcels: estimate tax if I sold everything today</label><div id="mineout"></div></div>
   <div class="card"><h2>What you keep after tax</h2><div class="chart"><canvas id="c" role="img" aria-label="Value before and after tax"></canvas></div>
     <div class="sub">Source: ATO tax rates ${esc(rules.year)} ${trustBadge(ctx.trust._ato)}</div></div>
   <div class="card"><h2>In numbers</h2><div class="tablewrap"><table id="tb"></table></div>
@@ -31,6 +33,7 @@ export function render(el, ctx) {
     <details class="more"><summary>What the capital gains figures leave out</summary><ul class="tight">
       <li>One purchase at the start and one sale at the end. No brokerage.</li>
       <li>The same return, payout and franked share every year.</li>
+      <li>The worked example uses one purchase; tick "Use my parcels" for your own.</li>
       <li>2026-27 tax brackets for every future year. No offsets, deductions or Medicare surcharge; single-person Medicare thresholds.</li>
       <li>No capital losses, and the fund's own cost base adjustments are ignored.</li>
       <li>The 45-day franking credit rule is ignored.</li>
@@ -56,7 +59,23 @@ export function render(el, ctx) {
   // Defaults come from the fund's real last-12-month distributions (Dividends tab); franking is the issuer figure or an estimate.
   const setDefaults = () => { const d = ctx.dividends[q('tf').value]; q('tdy').value = d && d.ttm_yield !== null ? +(d.ttm_yield * 100).toFixed(1) : 0; q('tfr').value = d && d.franking.value ? +(d.franking.value * 100).toFixed(0) : 0; };
   if (v0.y === null || q('tf').value !== v0.t) setDefaults(); else { q('tdy').value = v0.y; q('tfr').value = v0.f; }
+  const drawMine = () => {
+    const out = q('mineout');
+    if (!q('mine').checked) { out.innerHTML = ''; return; }
+    const parcels = getHoldings(s).parcels;
+    if (!parcels.length) { out.innerHTML = '<div class="sub">No parcels yet: add your buys on the My holdings tab.</div>'; return; }
+    const prices = Object.fromEntries(ctx.allEtfs.filter(e => ctx.metrics[e.ticker]).map(e => [e.ticker, ctx.metrics[e.ticker].last_close]));
+    const june2027 = Object.fromEntries(Object.entries(ctx.june2027 || {}).map(([k, v]) => [k, v.close]));
+    const today = new Date().toLocaleDateString('en-CA');
+    const r = taxIfSoldToday(parcels, { prices, june2027, today, otherIncome: +q('tr').value || 0, incomeSupport: q('tis').checked }, rules);
+    out.innerHTML = (r.unknown ? '<div class="mid">The split at 30 June 2027 is not yet known, so no estimate.</div>'
+      : `<div class="tablewrap"><table><tr><td>Gain or loss at the latest price</td><td>${money(r.gain)}</td></tr><tr><td>Estimated tax on sale</td><td><b>${money(r.tax)}</b></td></tr></table></div>`)
+      + `<div class="sub">Uses "Income in the year you sell" above. ${r.skipped ? `${r.skipped} unfinished parcel(s) left out. ` : ''}Ignores sale brokerage, carried-forward losses and the cost base adjustments on your fund tax statements. Confirm with an accountant.</div>`
+      + (parcels.some(p => p.date < CGT_CHANGE) ? `<div class="sub"><b>1 July 2027:</b> ${SPLIT_NOTE}</div>` : '');
+  };
+  q('mine').onchange = drawMine;
   const draw = () => {
+    drawMine();
     const inp = { t: q('tf').value, amt: +q('ta').value, yrs: +q('ty').value, inc: +q('ti').value, ret: +q('tr').value, y: +q('tdy').value, f: +q('tfr').value, sup: q('tis').checked };
     s.set('tax:in', inp); q('msg').textContent = '';
     try {

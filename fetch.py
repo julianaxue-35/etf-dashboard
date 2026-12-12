@@ -76,6 +76,7 @@ def run(provider, etfs, out_dir, now, sources=None, second_price=None):
         # Tax rates were confirmed on two ATO pages that agree (rates page + tax-cut page) -> cross-checked.
         at = trust_score(sources["ato"], True)
         trust["_ato"] = {"source": sources["ato"].get("name", "ATO"), "score": at["score"], "reasons": at["reasons"]}
+    cgt = _load(out / "cgt_prices.json")   # price at 30 June 2027, saved once, for the capital gains split
     failed, raw = [], {}
     for etf in etfs:
         t = etf["ticker"]
@@ -84,6 +85,12 @@ def run(provider, etfs, out_dir, now, sources=None, second_price=None):
             m, s, p = _entry(etf, dates, closes)
             metrics[t], scen[t], prices[t] = m, s, p
             raw[t] = (dates, closes)
+            if t not in cgt and now.date().isoformat() >= "2027-07-01" and hasattr(provider, "raw_close"):
+                try:
+                    day, close = provider.raw_close(t, "2027-06-30")
+                    cgt[t] = {"date": day, "close": round(close, 4)}
+                except Exception:
+                    pass   # tried again next week
             cc = crosscheck(t, closes[-1], second_price(t) if second_price else None)
             psrc = sources["yahoo"]
             pt = trust_score(psrc, cc["ok"])
@@ -130,6 +137,8 @@ def run(provider, etfs, out_dir, now, sources=None, second_price=None):
     if len(failed) < len(etfs):
         for n, v in (("prices", prices), ("metrics", metrics), ("scenarios", scen), ("trust", trust), ("dividends", divs_out), ("holdings", hold_out)):
             (out / f"{n}.json").write_text(json.dumps(v, separators=(",", ":")))
+    if cgt:
+        (out / "cgt_prices.json").write_text(json.dumps(cgt, separators=(",", ":")))
     meta = _load(out / "meta.json")
     meta_new = {"updated_utc": now.isoformat() if len(failed) < len(etfs) else meta.get("updated_utc"),
                 "last_attempt_utc": now.isoformat(), "failed": sorted(failed)}
