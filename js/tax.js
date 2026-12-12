@@ -29,24 +29,42 @@ export function incomeTax(taxable, rules) {
   return tax + medicare(taxable, rules);
 }
 
-// cgtRule 'current' = 50% discount after 12 months. 'indexed' = proposed cost-base indexation
-// (announced in the 2026-27 Budget, not yet law; assumes all of the gain accrues after 1 Jul 2027).
-export function cgtOnSale({ gain, heldMonths, otherIncome = 0, costBase = 0, cgtRule = 'current', cpi }, rules) {
-  if (!(gain > 0)) return 0;
+// Income tax without the Medicare levy: the yardstick for the 30% minimum.
+const bracketTax = (taxable, rules) => incomeTax(taxable, { ...rules, medicare: 0, medicare_low_threshold: Infinity, medicare_full_threshold: Infinity });
+
+// cgtRule 'current' = 50% discount after 12 months. 'indexed' = the law from 1 July 2027: cost base
+// indexation plus a 30% minimum tax on the gain (assumes all of the gain accrues after that date).
+// indexedCost and value are used when the cost was built up over time; otherwise the whole cost is indexed.
+export function cgtOnSale(args, rules) {
+  const { cgt_marginal, cgt_min_topup } = cgtParts(args, rules);
+  return cgt_marginal + cgt_min_topup;
+}
+
+function cgtParts({ gain, heldMonths, otherIncome = 0, costBase = 0, cgtRule = 'current', cpi, indexedCost, value, incomeSupport = false }, rules) {
+  const none = { taxable_gain: 0, cgt_marginal: 0, cgt_min_topup: 0 };
+  if (!(gain > 0)) return none;
   let taxableGain;
   if (cgtRule === 'indexed') {
     const rate = cpi ?? rules.cpi_default;
     const years = heldMonths / 12;
-    taxableGain = Math.max(0, gain - costBase * (Math.pow(1 + rate, years) - 1));
+    taxableGain = Math.max(0, indexedCost === undefined ? gain - costBase * (Math.pow(1 + rate, years) - 1) : value - indexedCost);
   } else {
     taxableGain = heldMonths >= rules.cgt_discount_months ? gain * (1 - rules.cgt_discount) : gain;
   }
-  return incomeTax(otherIncome + taxableGain, rules) - incomeTax(otherIncome, rules);
+  const marginal = incomeTax(otherIncome + taxableGain, rules) - incomeTax(otherIncome, rules);
+  let topup = 0;
+  if (cgtRule === 'indexed' && !incomeSupport) {
+    const alreadyPaid = bracketTax(otherIncome + taxableGain, rules) - bracketTax(otherIncome, rules);
+    topup = Math.max(0, Math.floor(rules.cgt_reform.min_rate * taxableGain - alreadyPaid));
+  }
+  return { taxable_gain: taxableGain, cgt_marginal: marginal, cgt_min_topup: topup };
 }
 
-export function afterTaxOutcome({ principal, annualReturn, years, yieldPct = 0, frankingPct = 0, otherIncome = 0, saleIncome = otherIncome, cgtRule = 'current', cpi }, rules) {
+export function afterTaxOutcome({ principal, annualReturn, years, yieldPct = 0, frankingPct = 0, otherIncome = 0, saleIncome = otherIncome, cgtRule = 'current', cpi, incomeSupport = false }, rules) {
   checkInputs({ principal, years, annualReturn, yieldPct, frankingPct, otherIncome, saleIncome });
   let value = principal, cost = principal, taxDist = 0, left = years;
+  const rate = cpi ?? rules.cpi_default;
+  let indexed = principal * Math.pow(1 + rate, years);     // each later purchase is indexed only from its own date
   const corp = 0.30;
   while (left > 1e-9) {
     const dt = Math.min(1, left); left -= dt;
@@ -57,10 +75,13 @@ export function afterTaxOutcome({ principal, annualReturn, years, yieldPct = 0, 
     taxDist += tax;
     value = value * Math.pow(1 + annualReturn, dt) - tax;
     cost += dist - tax;
+    indexed += (dist - tax) * Math.pow(1 + rate, left);      // left = years still to run when it is reinvested
   }
   const gross = principal * Math.pow(1 + annualReturn, years);
-  const cgt = cgtOnSale({ gain: value - cost, heldMonths: years * 12, otherIncome: saleIncome, costBase: cost, cgtRule, cpi }, rules);
-  return { gross, tax_on_distributions: taxDist, cgt, net: value - cgt };
+  const parts = cgtParts({ gain: value - cost, heldMonths: years * 12, otherIncome: saleIncome, costBase: cost, cgtRule, cpi, indexedCost: indexed, value, incomeSupport }, rules);
+  const cgt = parts.cgt_marginal + parts.cgt_min_topup;
+  return { gross, tax_on_distributions: taxDist, value, cost, indexed_cost: indexed, real_gain: parts.taxable_gain,
+    cgt_marginal: parts.cgt_marginal, cgt_min_topup: parts.cgt_min_topup, cgt, net: value - cgt };
 }
 
 // Super. Money from after-tax savings (non-concessional) pays no contributions tax; money salary-sacrificed

@@ -99,3 +99,10 @@ test('nextMonthStart uses the local date, not UTC', () => {
   assert.equal(nextMonthStart(new Date(2026, 11, 15, 23, 30)), '2027-01-01');   // year rollover
   assert.equal(nextMonthStart(new Date(2027, 0, 31, 0, 5)), '2027-02-01');
 });
+
+test('rollingDca: exactly one full window (53 weekly points) gives one result, not nothing', () => {
+  const up = Array.from({ length: 53 }, (_, i) => 100 + i);
+  const s = rollingDca(up, 12);
+  assert.equal(s && s.windows, 1);
+  assert.equal(rollingDca(up.slice(0, 52), 12), null);
+});

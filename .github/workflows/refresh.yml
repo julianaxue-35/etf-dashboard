@@ -9,12 +9,16 @@ jobs:
   refresh:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "22"
       - run: pip install -r requirements.txt
       - run: python -m pytest -q
+      - run: node --test tests-js/*.test.js
       - run: python fetch.py
       - name: Commit data if changed
         run: |
@@ -23,3 +27,10 @@ jobs:
           git add data/
           git diff --cached --quiet || git commit -m "data: daily refresh"
           git push
+  deploy:
+    needs: refresh                     # bot commits do not trigger workflows, so deploy from here
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    uses: ./.github/workflows/deploy.yml

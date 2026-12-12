@@ -29,9 +29,13 @@
  "cgt_discount": 0.5,
  "cgt_discount_months": 12,
  "cgt_reform": {
-  "status": "announced in 2026-27 Budget, not yet law",
+  "status": "law: Royal Assent 26 June 2026 (Act No. 49 of 2026)",
   "source": "https://www.ato.gov.au/individuals-and-families/investments-and-assets/capital-gains-tax/capital-gains-tax-reform",
-  "summary": "50% discount replaced by cost-base indexation for gains accruing on or after 1 July 2027; gains accrued before then keep the discount"
+  "act": "https://www.legislation.gov.au/C2026A00049/asmade/2026-06-26/text/original/epub/OEBPS/document_1/document_1.html",
+  "summary": "From 1 July 2027 the 50% discount is replaced by cost base indexation for gains accruing from that date, with a 30% minimum tax for individuals. Gains accrued up to 30 June 2027 keep the 50% discount. Income support recipients are exempt from the minimum.",
+  "pending": "Some details still await ATO guidance, including how the Medicare levy interacts with the 30% minimum.",
+  "min_rate": 0.3,
+  "checked": "2026-12-12"
  },
  "super_contrib_tax": 0.15,
  "super_earnings_tax": 0.15,

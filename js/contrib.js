@@ -38,7 +38,7 @@ export function dcaVsLump(prices, months = 12) {
 // Slide a 12-month window along the price history (weekly points) and summarise.
 export function rollingDca(prices, months = 12, pointsPerYear = 52) {
   const len = Math.round((months / 12) * pointsPerYear) + 1;
-  if (prices.length < len + 1) return null;
+  if (prices.length < len) return null;
   const diffs = [], lumps = [], dcas = [];
   let dcaWins = 0;
   for (let s = 0; s + len <= prices.length; s++) {
