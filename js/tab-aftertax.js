@@ -35,7 +35,7 @@ export function render(el, ctx) {
   q('tf').value = funds.some(e => e.ticker === v0.t) ? v0.t : funds[0].ticker;
   // Defaults come from the fund's real last-12-month distributions (Dividends tab); franking is the issuer figure or an estimate.
   const setDefaults = () => { const d = ctx.dividends[q('tf').value]; q('tdy').value = d && d.ttm_yield !== null ? +(d.ttm_yield * 100).toFixed(1) : 0; q('tfr').value = d && d.franking.value ? +(d.franking.value * 100).toFixed(0) : 0; };
-  if (v0.y === null) setDefaults(); else { q('tdy').value = v0.y; q('tfr').value = v0.f; }
+  if (v0.y === null || q('tf').value !== v0.t) setDefaults(); else { q('tdy').value = v0.y; q('tfr').value = v0.f; }
   const draw = () => {
     const inp = { t: q('tf').value, amt: +q('ta').value, yrs: +q('ty').value, inc: +q('ti').value, ret: +q('tr').value, y: +q('tdy').value, f: +q('tfr').value };
     s.set('tax:in', inp); q('msg').textContent = '';

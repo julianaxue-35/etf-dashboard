@@ -55,8 +55,9 @@ export function prosCons({ etf, metrics, dividends, holdings } = {}, rules) {
   if (num(d.ttm_yield) && d.ttm_yield >= rules.yield_pro) pros.push(`Pays about ${fmtPct(d.ttm_yield)} a year in cash distributions.`);
   const fr = d.franking ? d.franking.value : null;
   if (num(d.ttm_yield) && d.ttm_yield > 0 && num(fr) && fr >= rules.franked_pro) pros.push(`Dividends carry franking credits (about ${p0(fr)} franked).`);
-  if (fund && ['global', 'us', 'global_hedged'].includes(region) && !(num(fr) && fr > 0)) cons.push('No franking credits: overseas shares do not carry them.');
+  if (fund && ['global', 'us', 'global_hedged', 'asia'].includes(region) && !(num(fr) && fr > 0)) cons.push('No franking credits: overseas shares do not carry them.');
   if (['global', 'us'].includes(region)) cons.push('Currency risk: overseas holdings are not hedged, so a rising Australian dollar can cut returns.');
+  if (etf.hedged === 'not_stated') cons.push('Currency hedging is not stated: check the PDS.');
   if (num(d.years_cut) && d.years_cut >= 2 && num(d.worst_yoy_change)) cons.push(`Payouts fell by more than 5% in ${d.years_cut} of the last ${d.cut_window_years || 10} years (worst drop ${p0(d.worst_yoy_change)}): dividends are not guaranteed.`);
   return { pros, cons };
 }

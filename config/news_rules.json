@@ -6,7 +6,9 @@
     "core",
     "tech",
     "healthcare",
-    "infrastructure"
+    "infrastructure",
+    "income",
+    "resources"
    ],
    "keywords": [
     "sell-off",
@@ -80,7 +82,8 @@
    "label": "Interest rates & inflation",
    "categories": [
     "core",
-    "infrastructure"
+    "infrastructure",
+    "income"
    ],
    "keywords": [
     "interest rate",
@@ -159,6 +162,7 @@
    "label": "Infrastructure",
    "tickers": [
     "IFRA",
+    "TOLL",
     "GLIN",
     "TCL",
     "APA"
@@ -189,6 +193,79 @@
     "US dollar",
     "exchange rate",
     "currency"
+   ]
+  },
+  "global_shares": {
+   "label": "Global shares",
+   "tickers": [
+    "BGBL"
+   ],
+   "keywords": [
+    "S&P 500",
+    "Nasdaq",
+    "Federal Reserve",
+    "US shares",
+    "global shares",
+    "Apple",
+    "Microsoft",
+    "Nvidia"
+   ]
+  },
+  "au_income": {
+   "label": "Australian dividends & banks",
+   "tickers": [
+    "VHY",
+    "HYLD"
+   ],
+   "keywords": [
+    "ASX dividends",
+    "big four banks",
+    "Westpac",
+    "BHP",
+    "Woodside",
+    "Telstra",
+    "franking"
+   ],
+   "case_sensitive": [
+    "CBA",
+    "NAB",
+    "ANZ"
+   ]
+  },
+  "asia_tech": {
+   "label": "Asian tech",
+   "tickers": [
+    "ASIA"
+   ],
+   "keywords": [
+    "TSMC",
+    "Tencent",
+    "Alibaba",
+    "Samsung",
+    "SK Hynix",
+    "semiconductor",
+    "semiconductors",
+    "Taiwan",
+    "China tech",
+    "Korea"
+   ]
+  },
+  "resources": {
+   "label": "Resources",
+   "tickers": [
+    "MVR"
+   ],
+   "keywords": [
+    "iron ore",
+    "gold price",
+    "oil price",
+    "coal",
+    "BHP",
+    "Rio Tinto",
+    "Woodside",
+    "Santos",
+    "Northern Star",
+    "Fortescue"
    ]
   }
  },
@@ -276,6 +353,58 @@
   "chipmakers",
   "semiconductor",
   "semiconductors",
-  "bubble"
- ]
+  "bubble",
+  "dividend",
+  "dividends",
+  "franking",
+  "iron ore",
+  "gold price",
+  "oil price",
+  "coal",
+  "banks"
+ ],
+ "au_only": {
+  "tickers": [
+   "A200",
+   "VHY",
+   "HYLD",
+   "MVR"
+  ],
+  "topics": [
+   "au_market",
+   "au_income"
+  ],
+  "sources": [
+   "rba"
+  ],
+  "keywords": [
+   "Australia",
+   "Australian",
+   "Australia's",
+   "Aussie",
+   "ASX",
+   "S&P/ASX",
+   "RBA",
+   "Reserve Bank of Australia",
+   "BHP",
+   "Commonwealth Bank",
+   "Westpac",
+   "Woodside",
+   "Telstra",
+   "CSL",
+   "Macquarie",
+   "Wesfarmers",
+   "Rio Tinto",
+   "Northern Star",
+   "Fortescue",
+   "Transurban",
+   "APA Group"
+  ],
+  "case_sensitive": [
+   "CBA",
+   "NAB",
+   "ANZ",
+   "Santos"
+  ]
+ }
 }

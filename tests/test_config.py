@@ -1,6 +1,6 @@
 import json, pathlib
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-CATS = {"core", "tech", "healthcare", "infrastructure", "reference"}
+CATS = {"core", "tech", "healthcare", "infrastructure", "income", "resources", "reference"}
 
 def test_every_etf_has_required_fields():
     etfs = json.loads((ROOT / "config/etfs.json").read_text())

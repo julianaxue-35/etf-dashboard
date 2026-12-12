@@ -32,7 +32,8 @@ export function toneSummary(items) {
 }
 
 // Stories tagged to (almost) every fund say something about the whole market, not about one fund.
-export function specificNews(items, fundTickers, share = 0.8) {
-  const funds = new Set(fundTickers || []);
-  return (items || []).filter(i => (i.tickers || []).filter(t => funds.has(t)).length < funds.size * share);
+// Overseas stories never reach Australian funds, so "almost every overseas fund" is market-wide too.
+export function specificNews(items, fundTickers, share = 0.8, overseas = []) {
+  const groups = [fundTickers, overseas].filter(g => g && g.length).map(g => new Set(g));
+  return (items || []).filter(i => groups.every(g => (i.tickers || []).filter(t => g.has(t)).length < g.size * share));
 }

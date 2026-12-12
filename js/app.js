@@ -1,5 +1,5 @@
 import { PASSCODE_HASH, APP_VERSION } from './config.js';
-import { checkPasscode, isStale, staleTickers, makeStore } from './core.js';
+import { checkPasscode, isStale, staleTickers, makeStore, myFunds } from './core.js';
 
 const store = makeStore(window.localStorage || { getItem() { throw 0; }, setItem() { throw 0; } });
 const TABS = [
@@ -42,7 +42,7 @@ async function show(ctx, id) {
 async function start() {
   $('gate').hidden = true; $('app').hidden = false; $('ver').textContent = APP_VERSION;
   let ctx;
-  try { ctx = { ...(await loadData()), store }; }
+  try { const data = await loadData(); ctx = { ...data, allEtfs: data.etfs, etfs: myFunds(data.etfs), store }; }
   catch (e) { $('view').textContent = 'Could not load data. Try again later.'; return; }
   const when = ctx.meta.updated_utc ? new Date(ctx.meta.updated_utc + 'Z') : null;
   $('updated').textContent = when ? 'Data updated ' + when.toLocaleString('en-AU', { dateStyle: 'medium', timeStyle: 'short' }) : 'Data not yet updated';

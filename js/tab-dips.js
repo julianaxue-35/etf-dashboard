@@ -1,12 +1,13 @@
 import { lineChart } from './charts.js';
 import { dipStatus, tranches, peakPrice, levelPrices } from './dips.js';
 import { priceBadge, fmtPct, esc } from './ui.js';
+import { pick } from './core.js';
 
 const money = v => '$' + Math.round(v).toLocaleString('en-AU');
 
 export function render(el, ctx) {
   const funds = ctx.etfs.filter(e => ctx.metrics[e.ticker] && e.category !== 'reference');
-  const lv0 = ctx.store.get('dip:levels', [15, 25, 35]), res0 = ctx.store.get('dip:reserve', 10000), t0 = ctx.store.get('dip:ticker', 'NDQ');
+  const lv0 = ctx.store.get('dip:levels', [15, 25, 35]), res0 = ctx.store.get('dip:reserve', 10000), t0 = ctx.store.get('dip:ticker', 'A200');
   el.innerHTML = `
   <div class="takeaway" id="tk"></div>
   <div class="card"><div class="row">
@@ -20,7 +21,7 @@ export function render(el, ctx) {
   <div class="card"><h2>Your plan</h2><div class="tablewrap"><table id="pt"></table></div>
     <div class="sub" id="note"></div>
     <details class="more"><summary>More</summary>Nobody can time a bubble. A fall can keep going after your first buy, which is why cash is split across levels (30% / 30% / 40%) instead of all at once. Peak = highest price in the last 3 years. Alerts show here only.</details></div>`;
-  const sel = el.querySelector('#df'); sel.value = funds.some(e => e.ticker === t0) ? t0 : funds[0].ticker;
+  const sel = el.querySelector('#df'); sel.value = pick(t0, funds, 'A200');
   const draw = () => {
     const t = sel.value, m = ctx.metrics[t], e = ctx.etfs.find(x => x.ticker === t);
     const raw = [...el.querySelectorAll('.lv')].map(i => +i.value);

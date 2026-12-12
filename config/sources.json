@@ -285,5 +285,92 @@
    "transparent": "Code is public, but I have not audited it or run it.",
    "timely": "Snapshot taken on the date shown; projects change."
   }
+ },
+ "google_asia": {
+  "id": "google_asia",
+  "name": "Google News: Asian tech",
+  "type": "aggregator",
+  "url": "",
+  "scores": {
+   "primary": 8,
+   "independent": 10,
+   "transparent": 8,
+   "timely": 14
+  },
+  "reasons": {
+   "primary": "A search results page: the original outlet behind each headline is not checked.",
+   "independent": "Ranking is automatic and can surface weak or sponsored sites.",
+   "transparent": "No editorial standards apply to what appears."
+  }
+ },
+ "google_resources": {
+  "id": "google_resources",
+  "name": "Google News: ASX resources",
+  "type": "aggregator",
+  "url": "",
+  "scores": {
+   "primary": 8,
+   "independent": 10,
+   "transparent": 8,
+   "timely": 14
+  },
+  "reasons": {
+   "primary": "A search results page: the original outlet behind each headline is not checked.",
+   "independent": "Ranking is automatic and can surface weak or sponsored sites.",
+   "transparent": "No editorial standards apply to what appears."
+  }
+ },
+ "issuer_pds": {
+  "id": "issuer_pds",
+  "name": "Issuer PDS (copy on a third-party host)",
+  "type": "issuer",
+  "url": "",
+  "scores": {
+   "primary": 30,
+   "independent": 12,
+   "transparent": 18,
+   "timely": 13
+  },
+  "reasons": {
+   "independent": "The issuer sells the fund, so it has a commercial interest.",
+   "transparent": "The issuer's document, but read from a copy hosted by a third party.",
+   "timely": "Dated 1 September 2026; a later PDS could change the fee."
+  }
+ },
+ "third_party": {
+  "id": "third_party",
+  "name": "MarketIndex (third-party data site)",
+  "type": "aggregator",
+  "url": "https://www.marketindex.com.au",
+  "scores": {
+   "primary": 10,
+   "independent": 14,
+   "transparent": 10,
+   "timely": 12
+  },
+  "reasons": {
+   "primary": "Not the fund issuer.",
+   "independent": "Commercial data site.",
+   "transparent": "Read via a search summary; method not published.",
+   "timely": "Franking changes with every payment."
+  }
+ },
+ "owner_supplied": {
+  "id": "owner_supplied",
+  "name": "Your research figure (not verified on an issuer page)",
+  "type": "aggregator",
+  "url": "",
+  "scores": {
+   "primary": 5,
+   "independent": 5,
+   "transparent": 8,
+   "timely": 10
+  },
+  "reasons": {
+   "primary": "Not checked against the issuer.",
+   "independent": "Not independently checked.",
+   "transparent": "Source document not recorded here.",
+   "timely": "Franking changes with every payment."
+  }
  }
 }

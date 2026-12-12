@@ -34,6 +34,19 @@ export function makeStore(storage) {
   };
 }
 
+// My funds are the ones with a role; the rest are hidden (never deleted).
+export const myFunds = etfs => (etfs || []).filter(e => e.role);
+export const otherFunds = etfs => (etfs || []).filter(e => !e.role);
+
+// A saved choice may now be hidden: fall back to a fund that is on screen.
+export function pick(saved, list, fallback) {
+  const has = t => list.some(e => e.ticker === t);
+  return has(saved) ? saved : has(fallback) ? fallback : list[0] && list[0].ticker;
+}
+
+export const TYPE_NAMES = { core: 'Core', tech: 'Tech & AI', healthcare: 'Healthcare', infrastructure: 'Infrastructure', income: 'Income shares', resources: 'Resources', reference: 'Single stocks' };
+export const ROLE_NAMES = { core: 'Core', income: 'Income', high_risk: 'High risk', watchlist: 'Watchlist' };
+
 // Funds whose latest price is older than `days` (a failing ticker can go stale while the rest refresh).
 export function staleTickers(metrics, now = new Date(), days = 5) {
   return Object.entries(metrics || {}).filter(([, m]) => {

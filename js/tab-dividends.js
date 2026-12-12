@@ -30,7 +30,7 @@ export function render(el, ctx) {
       <li>Yield here = cash paid in the last 12 months ÷ today's price. It is a past figure, not a forecast, and can swing year to year.</li>
       <li>Very high yields (e.g. some tech or infrastructure funds) can include realised capital gains handed back to you, and are taxed.</li>
       <li><b>Franking credits</b> are tax already paid by Australian companies. They offset your tax, and if your tax is lower than the credit the ATO refunds the difference. Overseas shares carry none.</li>
-      <li>Franking shares: A200 is the issuer's published 12-month figure; others are estimates. Your annual tax statement from the fund has the exact amounts.</li></ul></details></div>`;
+      <li>Franking shares: each fund's source and score are shown above; some are issuer figures, others third-party figures or estimates. Your annual tax statement from the fund has the exact amounts.</li></ul></details></div>`;
   const q = id => el.querySelector('#' + id);
   const ranked = [...funds].filter(e => ctx.dividends[e.ticker].ttm_yield !== null).sort((a, b) => ctx.dividends[b.ticker].ttm_yield - ctx.dividends[a.ticker].ttm_yield);
   q('w1').style.height = Math.max(260, ranked.length * 24) + 'px';
@@ -52,12 +52,13 @@ export function render(el, ctx) {
       : `${t} paid no distributions in the last 12 months.`;
     barChart(q('c2'), d.by_year.map(y => String(y.year)), d.by_year.map(y => y.amount), { horizontal: false, title: '$ per unit', fmt: v => '$' + (+v).toFixed(2) });
     const frTxt = d.franking.value === null ? 'unknown: check statement' : fmtPct(d.franking.value, 0);
+    const frNote = d.franking.label ? `<div class="sub">Franking range: ${esc(d.franking.label)}. The sum above uses ${frTxt}.</div>` : '';
     q('inc').innerHTML = `<tr><td>Cash paid to you</td><td><b>${money(r.cash)}</b></td></tr>
       <tr><td>Franking credit (${frTxt} franked)</td><td>${money(r.credit)}</td></tr>
       <tr><td>${r.taxPayable < 0 ? 'Tax refund from credits' : 'Extra tax to pay'}</td><td>${money(Math.abs(r.taxPayable))}</td></tr>
       <tr><td>In your pocket after tax</td><td><b>${money(r.netCash)}</b></td></tr>
       <tr><td>Paid</td><td>${esc(d.frequency)}${d.last_date ? ', last ' + esc(d.last_date) : ''}</td></tr>`;
-    q('bd').innerHTML = `Payments: ${trustBadge(d.trust)} · Franking: ${trustBadge(d.franking)}`;
+    q('bd').innerHTML = `Payments: ${trustBadge(d.trust)} · Franking: ${trustBadge(d.franking)}${frNote}`;
     q('pay').innerHTML = '<tr><th>Date</th><th>$ per unit</th><th>You would get</th></tr>' + [...d.recent].reverse().map(p => `<tr><td>${esc(p.date)}</td><td>${money2(p.amount)}</td><td>${money2(p.amount * units)}</td></tr>`).join('');
   };
   q('df').onchange = draw; q('da').oninput = draw; q('di').oninput = draw; draw();

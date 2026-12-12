@@ -36,6 +36,6 @@ export function feeLabel(e) {
   if (e.category === 'reference') return '–';
   const f = e.fee_pct.toFixed(2) + '%';
   if (e.fee_check === 'issuer_page_via_search') return f + '†';
-  if (e.fee_check !== 'issuer_page') return f + '?';
+  if (e.fee_check !== 'issuer_page' && e.fee_check !== 'issuer_pds') return f + '?';
   return f;
 }

@@ -89,7 +89,7 @@ def run(provider, etfs, out_dir, now, sources=None, second_price=None):
             if cc["ok"] is False:
                 pt["reasons"].append(f"Price differs from the ASX figure by {cc['gap']*100:.1f}%.")
             fc = etf.get("fee_check", "n/a")
-            fsrc = {"issuer_page": "issuer", "issuer_page_via_search": "issuer_search"}.get(fc)
+            fsrc = {"issuer_page": "issuer", "issuer_page_via_search": "issuer_search", "issuer_pds": "issuer_pds"}.get(fc)
             facts = None
             if fsrc:
                 ft = trust_score(sources[fsrc], None)
@@ -98,10 +98,13 @@ def run(provider, etfs, out_dir, now, sources=None, second_price=None):
             try:
                 dv = summarize(provider.dividends(t), closes[-1], now)
                 fr = etf.get("franking_check", "unknown")
-                fsrc2 = {"issuer_page_via_search": "issuer_search"}.get(fr, "assumption")
+                fsrc2 = {"issuer_page": "issuer", "issuer_page_via_search": "issuer_search",
+                         "third_party": "third_party", "owner_supplied": "owner_supplied"}.get(fr, "assumption")
                 frs = trust_score(sources[fsrc2], None)
                 dv["franking"] = {"value": etf.get("franking_pct"), "check": fr, "source": sources[fsrc2].get("name", fsrc2),
                                   "score": frs["score"], "reasons": frs["reasons"], "url": etf.get("franking_url", "")}
+                if etf.get("franking_label"):
+                    dv["franking"]["label"] = etf["franking_label"]
                 dts = trust_score(sources["yahoo"], None)
                 dv["trust"] = {"source": sources["yahoo"].get("name", "yahoo"), "score": dts["score"], "reasons": dts["reasons"]}
                 divs_out[t] = dv

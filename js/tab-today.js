@@ -1,7 +1,7 @@
 import { barChart, lineChart, alignSeries } from './charts.js';
 import { priceBadge, fmtPct, esc } from './ui.js';
 
-const GROUPS = { core: 'Core (broad market)', tech: 'Technology & AI', healthcare: 'Healthcare', infrastructure: 'Infrastructure', reference: 'Single stocks (reference)' };
+const GROUPS = { core: 'Core (broad market)', tech: 'Technology & AI', healthcare: 'Healthcare', infrastructure: 'Infrastructure', income: 'Income shares', resources: 'Resources', reference: 'Single stocks (reference)' };
 
 export function render(el, ctx) {
   const { metrics, etfs } = ctx;

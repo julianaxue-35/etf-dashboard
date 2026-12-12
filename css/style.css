@@ -30,6 +30,7 @@ details.more summary{cursor:pointer;color:var(--brand)}
 ul.tight{margin:6px 0;padding-left:18px}ul.tight li{margin:2px 0}
 label{display:block;font-size:.85rem;color:var(--muted);margin:8px 0 2px}
 input,select{font:inherit;padding:6px 8px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);width:100%;max-width:260px}
+.toggle input{width:auto;margin-right:6px}
 .row{display:flex;gap:12px;flex-wrap:wrap}.row>div{flex:1;min-width:140px}
 .big{font-size:1.6rem;font-weight:700}
 .good{color:var(--good)}.bad{color:var(--bad)}.mid{color:var(--mid)}

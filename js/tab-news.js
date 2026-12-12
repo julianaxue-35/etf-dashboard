@@ -46,7 +46,7 @@ export function render(el, ctx) {
         <div><a href="${esc(safeUrl(i.link))}" target="_blank" rel="noopener noreferrer"><b>${esc(i.title)}</b></a></div>
         <div class="sub">${esc(i.source)}${i.publisher ? ' via ' + esc(i.publisher) : ''} · ${esc(timeAgo(i.published))} · ${esc(i.tone)} ${trustBadge(i.trust)}
           ${i.reported_by > 1 ? ` · Reported by ${i.reported_by} sources` : ''}</div>
-        <div class="sub">Affects: ${esc(affectsLabel(i.tickers, funds.length))}</div>
+        <div class="sub">Affects: ${esc(affectsLabel((i.tickers || []).filter(t => funds.some(e => e.ticker === t)), funds.length) || 'none of your funds')}</div>
       </div>`).join('') || '<div class="sub">Nothing matches this filter.</div>';
     q('more').hidden = list.length <= shown;
   };

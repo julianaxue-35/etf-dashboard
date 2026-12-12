@@ -67,19 +67,23 @@ def _matcher(words, case_sensitive=False):
     return re.compile(r"(?<![\w])(?:%s)(?![\w])" % pat, 0 if case_sensitive else re.I)
 
 
-def tag_item(title, rules, etfs):
+def _mentions(title, rule):
+    return any(m and m.search(title or "") for m in (_matcher(rule.get("keywords", [])), _matcher(rule.get("case_sensitive", []), True)))
+
+
+def tag_item(title, rules, etfs, source_id=None):
     topics, tickers = [], set()
+    au = rules.get("au_only", {})
+    au_ok = not au or source_id in au.get("sources", []) or _mentions(title, au)
     for name, t in rules["topics"].items():
-        hit = False
-        for m in (_matcher(t.get("keywords", [])), _matcher(t.get("case_sensitive", []), True)):
-            if m and m.search(title or ""):
-                hit = True
-        if not hit:
+        if not _mentions(title, t) or (not au_ok and name in au.get("topics", [])):
             continue
         topics.append(name)
         tickers.update(t.get("tickers", []))
         cats = set(t.get("categories", []))
         tickers.update(e["ticker"] for e in etfs if e["category"] in cats and e["category"] != "reference")
+    if not au_ok:      # Australian funds need an Australian link in the headline
+        tickers -= set(au["tickers"])
     neg = len(_matcher(rules.get("negative", [])).findall(title or "")) if rules.get("negative") else 0
     pos = len(_matcher(rules.get("positive", [])).findall(title or "")) if rules.get("positive") else 0
     tone = "negative" if neg > pos else "positive" if pos > neg else "neutral"
@@ -125,7 +129,7 @@ def build_news(raw, sources, rules, etfs, now, max_age_days=7, cap=80, per_sourc
             title, publisher = it["title"], None
             if sources.get(sid, {}).get("type") == "aggregator" and " - " in title:    # Google News appends the outlet
                 title, publisher = (x.strip() for x in title.rsplit(" - ", 1))
-            tag = tag_item(title, rules, etfs)
+            tag = tag_item(title, rules, etfs, source_id=sid)
             if not tag["topics"] or not tag["context"]:
                 continue
             # Identity for cross-checking: the real outlet if known, so two searches finding one outlet's story count once
