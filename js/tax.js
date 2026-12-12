@@ -55,7 +55,7 @@ function cgtParts({ gain, heldMonths, otherIncome = 0, costBase = 0, cgtRule = '
   let topup = 0;
   if (cgtRule === 'indexed' && !incomeSupport) {
     const alreadyPaid = bracketTax(otherIncome + taxableGain, rules) - bracketTax(otherIncome, rules);
-    topup = Math.max(0, Math.floor(rules.cgt_reform.min_rate * taxableGain - alreadyPaid));
+    topup = Math.max(0, Math.round((rules.cgt_reform.min_rate * taxableGain - alreadyPaid) * 100) / 100);   // to the cent
   }
   return { taxable_gain: taxableGain, cgt_marginal: marginal, cgt_min_topup: topup };
 }

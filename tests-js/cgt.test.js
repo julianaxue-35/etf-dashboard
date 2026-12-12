@@ -14,8 +14,8 @@ test('worked example: value, cost base, indexed cost base, real gain and tax', (
   const o = afterTaxOutcome(EXAMPLE, R);
   close(o.value, 45703.39); close(o.cost, 28996.43); close(o.indexed_cost, 35513.68); close(o.real_gain, 10189.71);
   close(o.cgt_marginal, 2133.35);        // 15% income tax 1528.46 + Medicare 604.89
-  assert.equal(o.cgt_min_topup, 1528);   // 30% of the gain (3056.91) less the 1528.46 income tax, rounded down
-  close(o.cgt, 3661.35); close(o.net, 42042.04);
+  assert.equal(o.cgt_min_topup, 1528.46);   // 30% of the gain (3056.91) less the 1528.46 income tax, to the cent
+  close(o.cgt, 3661.81, 0.01); close(o.net, 42041.58, 0.01);
 });
 
 test('each reinvested payout is indexed from the year it was received, not from day one', () => {
